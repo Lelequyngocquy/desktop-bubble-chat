@@ -90,8 +90,13 @@ pub fn start_hover_and_autoclose_monitor(app: AppHandle, chat_state: Arc<ChatSta
                         .map(|b| CursorTracker::is_cursor_over_window(&b))
                         .unwrap_or_else(|| crate::operating_systems::current::bubble::is_cursor_over_native_bubble(active_idx));
                     let over_action_dock = crate::operating_systems::current::bubble::is_cursor_over_native_action_dock();
+                    let over_any_chat_surface = over_chat || over_bubble || over_action_dock;
+                    if over_any_chat_surface {
+                        chat_state.disarm_auto_opened_sticky_if_ready(active_idx, false);
+                    }
                     let is_dialog_open = chat_state.is_any_dialog_active();
-                    if over_chat || over_bubble || over_action_dock || chat_state.is_chat_pinned(active_idx) || is_dialog_open {
+                    let is_sticky = chat_state.is_chat_auto_opened_sticky(active_idx);
+                    if over_any_chat_surface || chat_state.is_chat_pinned(active_idx) || is_sticky || is_dialog_open {
                         outside_open_chat_start = None;
                     } else {
                         match outside_open_chat_start {
@@ -100,7 +105,7 @@ pub fn start_hover_and_autoclose_monitor(app: AppHandle, chat_state: Arc<ChatSta
                             }
                             Some(start_time) => {
                                 if start_time.elapsed() >= Duration::from_millis(300) {
-                                    if !chat_state.is_chat_pinned(active_idx) && !is_dialog_open {
+                                    if !chat_state.is_chat_pinned(active_idx) && !chat_state.is_chat_auto_opened_sticky(active_idx) && !is_dialog_open {
                                         let app_clone = app.clone();
                                         tauri::async_runtime::spawn(async move {
                                             let _ = ChatService::hide_chat(&app_clone, active_idx);

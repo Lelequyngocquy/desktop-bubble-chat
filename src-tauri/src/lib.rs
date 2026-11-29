@@ -128,6 +128,7 @@ pub fn run() {
             commands::report_new_message,
             commands::sync_recent_conversations,
             commands::set_account_muted,
+            commands::set_account_auto_open_chat,
             commands::update_unread_badge,
             commands::set_badge_count,
             commands::get_unread_count,

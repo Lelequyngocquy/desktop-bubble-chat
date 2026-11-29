@@ -31,6 +31,12 @@ pub fn execute_dock_action(app: &AppHandle, account_index: u32, action: DockActi
                 let _ = crate::commands::messenger::chat::apply_account_muted(app, &state, account_index, next_muted);
             }
         }
+        DockActionId::AutoOpenOnMessage => {
+            if let Some(state) = app.try_state::<Arc<ChatState>>() {
+                let next_enabled = !state.is_account_auto_open_chat_enabled(account_index);
+                let _ = crate::commands::messenger::chat::apply_account_auto_open_chat(app, &state, account_index, next_enabled);
+            }
+        }
         DockActionId::HideBubble => {
             let app_clone = app.clone();
             tauri::async_runtime::spawn(async move {

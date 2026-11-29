@@ -5,7 +5,7 @@ pub const DOCK_PAD_X_LOGICAL: f64 = 10.0;
 pub const DOCK_PAD_Y_LOGICAL: f64 = 10.0;
 pub const DOCK_HIDE_EXTRA_GAP_LOGICAL: f64 = 4.0;
 pub const DOCK_HOVER_CORRIDOR_EXTRA_X_LOGICAL: f64 = 6.0;
-pub const DOCK_TOOLTIP_WING_LOGICAL: f64 = 172.0;
+pub const DOCK_TOOLTIP_WING_LOGICAL: f64 = 188.0;
 pub const DOCK_TOOLTIP_GAP_LOGICAL: f64 = 8.0;
 pub const DOCK_TOOLTIP_HEIGHT_LOGICAL: f64 = 24.0;
 pub const DOCK_TOOLTIP_PAD_X_LOGICAL: f64 = 9.0;
@@ -454,12 +454,12 @@ mod tests {
         assert_eq!(sm.diameter_px, 28.0);
         assert_eq!(md.diameter_px, 30.0);
         assert_eq!(lg.diameter_px, 32.0);
-        assert_eq!(sm.stack_height_px, 164.0);
-        assert_eq!(md.stack_height_px, 178.0);
-        assert_eq!(lg.stack_height_px, 188.0);
+        assert_eq!(sm.stack_height_px, 197.0);
+        assert_eq!(md.stack_height_px, 214.0);
+        assert_eq!(lg.stack_height_px, 226.0);
         let md_2x = compact_metrics_for_bubble(112, 2.0);
         assert_eq!(md_2x.diameter_px, 60.0);
-        assert_eq!(md_2x.stack_height_px, 356.0);
+        assert_eq!(md_2x.stack_height_px, 428.0);
     }
 
     #[test]
@@ -468,13 +468,13 @@ mod tests {
         let top_layout = compute_action_dock_layout(12, 120, 56, &screen, 12.0, 60.0);
         assert_eq!(top_layout.direction, DockDirection::Down);
         assert_eq!(top_layout.tooltip_side, DockTooltipSide::Right);
-        assert!(top_layout.slots[0].local_cy < top_layout.slots[4].local_cy);
+        assert!(top_layout.slots[0].local_cy < top_layout.slots[5].local_cy);
         let bottom_layout = compute_action_dock_layout(1852, 920, 56, &screen, 12.0, 60.0);
         assert_eq!(bottom_layout.direction, DockDirection::Up);
         assert_eq!(bottom_layout.tooltip_side, DockTooltipSide::Left);
         assert_eq!(bottom_layout.slots[0].action, DockActionId::Pin);
-        assert_eq!(bottom_layout.slots[4].action, DockActionId::HideBubble);
-        assert!(bottom_layout.slots[0].local_cy > bottom_layout.slots[4].local_cy);
+        assert_eq!(bottom_layout.slots[5].action, DockActionId::HideBubble);
+        assert!(bottom_layout.slots[0].local_cy > bottom_layout.slots[5].local_cy);
         let pill = compute_tooltip_pill_rect(&bottom_layout, &bottom_layout.slots[0], 96.0, 1.0, 1.0).expect("pill");
         assert!(pill.x >= 4.0);
         assert!(pill.x + pill.width < bottom_layout.slots[0].local_cx - bottom_layout.slots[0].radius);

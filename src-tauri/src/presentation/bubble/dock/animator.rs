@@ -229,7 +229,7 @@ mod tests {
         assert!(anim.needs_frame());
         anim.step(32.0);
         let mid = anim.sample_droplets(DockDirection::Down);
-        assert!(mid[0].alpha > mid[4].alpha);
+        assert!(mid[0].alpha > mid[5].alpha);
         for _ in 0..20 {
             anim.step(16.0);
         }

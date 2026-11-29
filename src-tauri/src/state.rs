@@ -39,6 +39,8 @@ pub struct ChatState {
     pub recent_messages: Mutex<Vec<IncomingMessage>>,
     pub muted_accounts: Mutex<HashSet<u32>>,
     pub pinned_accounts: Mutex<HashSet<u32>>,
+    pub auto_open_chat_accounts: Mutex<HashSet<u32>>,
+    pub auto_opened_sticky_at: Mutex<HashMap<u32, std::time::Instant>>,
     pub chat_window_sizes: Mutex<HashMap<u32, (u32, u32)>>,
     pub user_config: Mutex<crate::utils::user_cache::AppUserConfig>,
     pub user_cache_write_lock: Mutex<()>,
@@ -69,6 +71,8 @@ impl Default for ChatState {
             recent_messages: Mutex::new(Vec::new()),
             muted_accounts: Mutex::new(HashSet::new()),
             pinned_accounts: Mutex::new(HashSet::new()),
+            auto_open_chat_accounts: Mutex::new(HashSet::new()),
+            auto_opened_sticky_at: Mutex::new(HashMap::new()),
             chat_window_sizes: Mutex::new(HashMap::new()),
             user_config: Mutex::new(crate::utils::user_cache::AppUserConfig::default()),
             user_cache_write_lock: Mutex::new(()),
@@ -303,6 +307,65 @@ impl ChatState {
         }
     }
 
+    /// Minimum delay before cursor entry disarms auto-opened sticky mode to prevent accidental dismissal
+    pub const AUTO_OPEN_ENTER_GRACE_MS: u64 = 450;
+
+    /// Pure predicate deciding whether an auto-opened sticky chat should hand off to hover logic
+    pub const fn should_disarm_auto_opened_sticky(elapsed_ms: u64, force: bool) -> bool {
+        force || elapsed_ms >= Self::AUTO_OPEN_ENTER_GRACE_MS
+    }
+
+    pub fn set_account_auto_open_chat(&self, account_index: u32, enabled: bool) {
+        if let Ok(mut set) = self.auto_open_chat_accounts.lock() {
+            if enabled {
+                set.insert(account_index);
+            } else {
+                set.remove(&account_index);
+            }
+        }
+    }
+
+    pub fn is_account_auto_open_chat_enabled(&self, account_index: u32) -> bool {
+        if let Ok(set) = self.auto_open_chat_accounts.lock() {
+            set.contains(&account_index)
+        } else {
+            false
+        }
+    }
+
+    /// Marks or clears temporary sticky state for a chat window auto-opened by an incoming message
+    pub fn set_chat_auto_opened_sticky(&self, account_index: u32, sticky: bool) {
+        if let Ok(mut map) = self.auto_opened_sticky_at.lock() {
+            if sticky {
+                map.insert(account_index, std::time::Instant::now());
+            } else {
+                map.remove(&account_index);
+            }
+        }
+    }
+
+    /// Returns true while chat window is kept open waiting for the user to enter or focus it
+    pub fn is_chat_auto_opened_sticky(&self, account_index: u32) -> bool {
+        if let Ok(map) = self.auto_opened_sticky_at.lock() {
+            map.contains_key(&account_index)
+        } else {
+            false
+        }
+    }
+
+    /// Disarms auto-opened sticky state once the user focuses or enters after grace window
+    pub fn disarm_auto_opened_sticky_if_ready(&self, account_index: u32, force: bool) -> bool {
+        if let Ok(mut map) = self.auto_opened_sticky_at.lock()
+            && let Some(&opened_at) = map.get(&account_index) {
+                let elapsed_ms = opened_at.elapsed().as_millis() as u64;
+                if Self::should_disarm_auto_opened_sticky(elapsed_ms, force) {
+                    map.remove(&account_index);
+                    return true;
+                }
+            }
+        false
+    }
+
     pub fn set_chat_window_custom_size(&self, account_index: u32, size: Option<(u32, u32)>) {
         if let Ok(mut map) = self.chat_window_sizes.lock() {
             if let Some((w, h)) = size {
@@ -332,6 +395,18 @@ impl ChatState {
         }
     }
 
+    /// Hydrates in-memory per-account auto-open preferences from persisted user config
+    fn hydrate_auto_open_chat_accounts(&self, config: &crate::utils::user_cache::AppUserConfig) {
+        if let Ok(mut set) = self.auto_open_chat_accounts.lock() {
+            set.clear();
+            for &idx in &config.auto_open_chat_accounts {
+                if (1..=MAX_ACCOUNTS).contains(&idx) {
+                    set.insert(idx);
+                }
+            }
+        }
+    }
+
     /// Initializes user config from disk on startup and seeds authenticated accounts
     pub fn init_user_config(&self, mut config: crate::utils::user_cache::AppUserConfig) {
         config.active_bubble_accounts.retain(|idx| config.authenticated_accounts.contains(idx));
@@ -339,6 +414,7 @@ impl ChatState {
             self.set_account_auth(idx, true, None);
         }
         self.hydrate_chat_window_sizes(&config);
+        self.hydrate_auto_open_chat_accounts(&config);
         if let Ok(mut lock) = self.user_config.lock() {
             *lock = config;
         }
@@ -355,6 +431,7 @@ impl ChatState {
     /// Replaces entire user config and saves to disk
     pub fn set_user_config(&self, app: &tauri::AppHandle, config: crate::utils::user_cache::AppUserConfig) {
         self.hydrate_chat_window_sizes(&config);
+        self.hydrate_auto_open_chat_accounts(&config);
         if let Ok(mut lock) = self.user_config.lock() {
             *lock = config.clone();
         }
@@ -700,5 +777,27 @@ mod tests {
         let t2 = state.next_chat_resize_token(1);
         assert!(!state.is_chat_resize_token_valid(1, t1));
         assert!(state.is_chat_resize_token_valid(1, t2));
+    }
+
+    #[test]
+    fn test_auto_open_chat_hydration_and_sticky_disarm() {
+        let state = ChatState::default();
+        assert!(!ChatState::should_disarm_auto_opened_sticky(0, false));
+        assert!(!ChatState::should_disarm_auto_opened_sticky(ChatState::AUTO_OPEN_ENTER_GRACE_MS - 1, false));
+        assert!(ChatState::should_disarm_auto_opened_sticky(ChatState::AUTO_OPEN_ENTER_GRACE_MS, false));
+        assert!(ChatState::should_disarm_auto_opened_sticky(0, true));
+        let mut cfg = crate::utils::user_cache::AppUserConfig::default();
+        cfg.auto_open_chat_accounts = vec![1, 3, 99];
+        state.init_user_config(cfg);
+        assert!(state.is_account_auto_open_chat_enabled(1));
+        assert!(!state.is_account_auto_open_chat_enabled(2));
+        assert!(state.is_account_auto_open_chat_enabled(3));
+        assert!(!state.is_account_auto_open_chat_enabled(99));
+        state.set_chat_auto_opened_sticky(1, true);
+        assert!(state.is_chat_auto_opened_sticky(1));
+        assert!(!state.disarm_auto_opened_sticky_if_ready(1, false));
+        assert!(state.is_chat_auto_opened_sticky(1));
+        assert!(state.disarm_auto_opened_sticky_if_ready(1, true));
+        assert!(!state.is_chat_auto_opened_sticky(1));
     }
 }

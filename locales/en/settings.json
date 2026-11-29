@@ -58,6 +58,9 @@
     "mode_custom_desc": "Saves the last resized dimensions and applies them automatically on subsequent opens.",
     "badge_default": "{{width}} x {{height}} px (Default)",
     "badge_custom": "{{width}} x {{height}} px (Saved)",
+    "auto_open_label": "Auto-open chat on new message",
+    "auto_open_desc": "Pop open without stealing focus and stay open until you hover or click in",
+    "auto_open_badge_on": "Auto-open ON",
     "no_accounts": "No Messenger accounts connected yet. Please connect an account in the Connections tab to customize chat window sizes."
   },
   "shortcuts": {

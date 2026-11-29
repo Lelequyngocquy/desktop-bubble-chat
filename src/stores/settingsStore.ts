@@ -58,6 +58,7 @@ interface SettingsState {
   closeWindowAction: CloseWindowAction;
   updateMode: UpdateMode;
   chatWindowSettings: ChatWindowSizeSetting[];
+  autoOpenChatAccounts: number[];
   setAlwaysOnTop: (enabled: boolean) => void;
   toggleAlwaysOnTop: () => void;
   setNotificationsEnabled: (enabled: boolean) => void;
@@ -77,6 +78,8 @@ interface SettingsState {
   setChatWindowMode: (accountIndex: number, accountId: string, mode: ChatWindowSizeMode) => void | Promise<void>;
   setChatWindowSettingsFromBackend: (settings: ChatWindowSizeSetting[]) => void;
   updateChatWindowSize: (accountIndex: number, width: number, height: number, skipIpc?: boolean) => void;
+  setAccountAutoOpenChat: (accountIndex: number, enabled: boolean) => Promise<void>;
+  setAutoOpenChatAccountsFromBackend: (accounts: number[]) => void;
 }
 
 let legacyChatWindowSettingsForMigration: ChatWindowSizeSetting[] = [];
@@ -100,6 +103,7 @@ export const useSettingsStore = create<SettingsState>()(
       isAutoTrimEnabled: true,
       themeMode: "system",
       chatWindowSettings: [],
+      autoOpenChatAccounts: [],
       updateMode: "auto",
       closeWindowAction: "ask",
       setAlwaysOnTop: (enabled) => set({ isAlwaysOnTop: enabled }),
@@ -232,6 +236,16 @@ export const useSettingsStore = create<SettingsState>()(
           messengerService.setChatWindowSizeConfig(accountIndex, true, clampedWidth, clampedHeight);
         }
       },
+      setAccountAutoOpenChat: async (accountIndex, enabled) => {
+        set((state) => {
+          const next = enabled
+            ? Array.from(new Set([...state.autoOpenChatAccounts, accountIndex])).sort((a, b) => a - b)
+            : state.autoOpenChatAccounts.filter((idx) => idx !== accountIndex);
+          return { autoOpenChatAccounts: next };
+        });
+        await messengerService.setAccountAutoOpenChat(accountIndex, enabled);
+      },
+      setAutoOpenChatAccountsFromBackend: (accounts) => set({ autoOpenChatAccounts: accounts }),
     }),
     {
       name: "desktop_bubble_chat_settings",

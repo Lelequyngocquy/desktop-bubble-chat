@@ -57,6 +57,7 @@ export const IPC_COMMANDS = {
   TOGGLE_PIN_CHAT: "toggle_pin_chat",
   GET_RECENT_MESSAGES: "get_recent_messages",
   SET_ACCOUNT_MUTED: "set_account_muted",
+  SET_ACCOUNT_AUTO_OPEN_CHAT: "set_account_auto_open_chat",
   SET_CHAT_WINDOW_SIZE_CONFIG: "set_chat_window_size_config",
 
   // Extension Commands
@@ -126,6 +127,8 @@ export interface UserSettingsSnapshot {
   isGlobalShortcutEnabled?: boolean;
   chat_window_settings?: ChatWindowSizeConfigSnapshot[];
   chatWindowSettings?: ChatWindowSizeConfigSnapshot[];
+  auto_open_chat_accounts?: number[];
+  autoOpenChatAccounts?: number[];
 }
 
 export interface ChatWindowResizedPayload {

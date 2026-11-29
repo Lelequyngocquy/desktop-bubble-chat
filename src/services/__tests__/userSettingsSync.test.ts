@@ -55,6 +55,7 @@ describe("userSettingsSyncService", () => {
       isGlobalShortcutEnabled: true,
       isNotificationsEnabled: true,
       closeWindowAction: "ask",
+      autoOpenChatAccounts: [],
     });
     i18n.changeLanguage("en");
   });
@@ -89,12 +90,14 @@ describe("userSettingsSyncService", () => {
     useSettingsStore.getState().setChatWindowSettingsFromBackend([
       { accountId: "messenger-01", accountIndex: 1, mode: "remember_custom", customWidth: 480, customHeight: 620 },
     ]);
+    useSettingsStore.getState().setAutoOpenChatAccountsFromBackend([1, 3]);
     const raw = memoryStorage.getItem("desktop_bubble_chat_settings");
     expect(raw).not.toBeNull();
     const persisted = JSON.parse(raw!).state as Record<string, unknown>;
     expect(Object.keys(persisted).sort()).toEqual(["closeWindowAction"]);
     expect(persisted.closeWindowAction).toBe("hide_to_tray");
     expect("chatWindowSettings" in persisted).toBe(false);
+    expect("autoOpenChatAccounts" in persisted).toBe(false);
     expect("language" in persisted).toBe(false);
     expect("themeMode" in persisted).toBe(false);
     expect("updateMode" in persisted).toBe(false);
@@ -130,5 +133,18 @@ describe("userSettingsSyncService", () => {
       activeBubbleAccounts: [],
     });
     expect(useMessengerStore.getState().accounts.find((a) => a.index === 1)?.isBubbleVisible).toBe(false);
+  });
+
+  it("syncs autoOpenChatAccounts from backend SSOT snapshot without echoing IPC", () => {
+    applyBackendUserSettings({
+      autoOpenChatAccounts: [3, 1, 99, 1],
+    });
+    expect(useSettingsStore.getState().autoOpenChatAccounts).toEqual([1, 3]);
+    expect(mockInvoke).not.toHaveBeenCalled();
+    applyBackendUserSettings({
+      auto_open_chat_accounts: [],
+    });
+    expect(useSettingsStore.getState().autoOpenChatAccounts).toEqual([]);
+    expect(mockInvoke).not.toHaveBeenCalled();
   });
 });

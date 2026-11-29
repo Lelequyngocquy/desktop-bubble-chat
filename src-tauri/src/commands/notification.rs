@@ -70,6 +70,26 @@ fn trigger_alert_effects(app: &AppHandle, state: &ChatState, idx: u32, title: &s
         .unwrap_or(false);
     if !is_chat_open {
         let notif_body = if body.is_empty() { "You have a new message" } else { body };
+        if state.is_account_auto_open_chat_enabled(idx)
+            && !state.is_account_suspended(idx)
+            && let Some(state_arc) = app.try_state::<Arc<ChatState>>() {
+                let app_clone = app.clone();
+                let state_clone = Arc::clone(&state_arc);
+                let title_owned = title.to_string();
+                let body_owned = notif_body.to_string();
+                tauri::async_runtime::spawn(async move {
+                    let opened = crate::platforms::messenger::services::ChatService::open_chat_on_new_message(
+                        &app_clone,
+                        &state_clone,
+                        idx,
+                    )
+                    .unwrap_or(false);
+                    if !opened {
+                        let _ = app_clone.notification().builder().title(&title_owned).body(&body_owned).show();
+                    }
+                });
+                return;
+            }
         let _ = app.notification().builder().title(title).body(notif_body).show();
     }
 }

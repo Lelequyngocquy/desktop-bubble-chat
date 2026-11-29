@@ -146,6 +146,21 @@ export const messengerService = {
   },
 
   /**
+   * Enable or disable auto-opening the chat window on incoming messages for an account.
+   */
+  async setAccountAutoOpenChat(accountIndex: number, enabled: boolean): Promise<boolean | null> {
+    try {
+      return await invoke<boolean>(IPC_COMMANDS.SET_ACCOUNT_AUTO_OPEN_CHAT, {
+        accountIndex,
+        enabled,
+      });
+    } catch (err) {
+      console.warn(`[MessengerService] Failed to set account ${accountIndex} auto_open = ${enabled}:`, err);
+      return null;
+    }
+  },
+
+  /**
    * Toggle or show/hide the bubble window for a specific account.
    */
   async toggleBubble(visible: boolean, accountIndex: number = 1): Promise<void> {

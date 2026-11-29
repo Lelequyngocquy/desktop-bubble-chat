@@ -125,4 +125,17 @@ export function applyBackendUserSettings(
       settingsStore.setChatWindowSettingsFromBackend(normalized);
     }
   }
+  const autoOpenRaw = userSettings.autoOpenChatAccounts ?? userSettings.auto_open_chat_accounts;
+  if (Array.isArray(autoOpenRaw)) {
+    const normalizedAutoOpen = Array.from(
+      new Set(autoOpenRaw.filter((idx): idx is number => typeof idx === "number" && Number.isInteger(idx) && idx >= 1 && idx <= 5)),
+    ).sort((a, b) => a - b);
+    const curAutoOpen = settingsStore.autoOpenChatAccounts;
+    const sameAutoOpen =
+      curAutoOpen.length === normalizedAutoOpen.length &&
+      curAutoOpen.every((v, i) => v === normalizedAutoOpen[i]);
+    if (!sameAutoOpen) {
+      settingsStore.setAutoOpenChatAccountsFromBackend(normalizedAutoOpen);
+    }
+  }
 }

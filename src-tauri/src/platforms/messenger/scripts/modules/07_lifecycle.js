@@ -22,7 +22,7 @@ if (!window.__FOCUS_INTERCEPTOR_INSTALLED__) {
     }
     window.addEventListener("focus", () => { updateFocusState(true); });
     window.addEventListener("blur", () => { updateFocusState(false); });
-    document.addEventListener("visibilitychange", () => { updateFocusState(!document.hidden); });
+    document.addEventListener("visibilitychange", () => { updateFocusState(!document.hidden && originalHasFocus()); });
   } catch (e) {}
 }
 

@@ -243,6 +243,36 @@ pub fn open_window_if_fullscreen(window: &tauri::WebviewWindow) -> bool {
     true
 }
 
+/// Shows chat window without activating or stealing keyboard focus from the active app
+pub fn show_window_no_activate(window: &tauri::WebviewWindow, always_on_top: bool) -> bool {
+    if open_window_if_fullscreen(window) {
+        return true;
+    }
+    let Ok(raw_hwnd) = window.hwnd() else { return false; };
+    let hwnd_val = raw_hwnd.0 as usize;
+    let z_order: isize = if always_on_top { -1 } else { 0 };
+    let win_clone = window.clone();
+    let _ = window.run_on_main_thread(move || {
+        let hwnd_ptr = hwnd_val as *mut std::ffi::c_void;
+        unsafe {
+            ShowWindow(hwnd_ptr, SW_SHOWNA);
+            SetWindowPos(
+                hwnd_ptr,
+                z_order as *mut std::ffi::c_void,
+                0,
+                0,
+                0,
+                0,
+                SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW,
+            );
+        }
+        let _ = win_clone.with_webview(|wv| unsafe {
+            let _ = wv.controller().SetIsVisible(true);
+        });
+    });
+    true
+}
+
 /// Hides chat window on main UI thread and hands focus back cleanly before hiding
 pub fn hide_window_with_fullscreen_cleanup(window: &tauri::WebviewWindow) {
     let Ok(raw_hwnd) = window.hwnd() else {

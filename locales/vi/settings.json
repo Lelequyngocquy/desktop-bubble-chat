@@ -58,6 +58,9 @@
     "mode_custom_desc": "Ghi nhớ kích thước cửa sổ cuối cùng sau khi kéo giãn và áp dụng cho các lần mở tiếp theo.",
     "badge_default": "{{width}} x {{height}} px (Mặc định)",
     "badge_custom": "{{width}} x {{height}} px (Đã lưu)",
+    "auto_open_label": "Tự mở khung chat khi có tin mới",
+    "auto_open_desc": "Mở không chiếm tiêu điểm và giữ mở đến khi bạn di chuột hoặc bấm vào",
+    "auto_open_badge_on": "Tự mở khi có tin mới",
     "no_accounts": "Chưa có tài khoản Messenger nào được kết nối. Hãy kết nối tài khoản tại tab Kết nối để bắt đầu tùy chỉnh khung chat."
   },
   "shortcuts": {

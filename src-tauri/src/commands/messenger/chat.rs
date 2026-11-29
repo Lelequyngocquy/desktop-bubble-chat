@@ -244,6 +244,44 @@ pub fn set_account_muted(
     apply_account_muted(&app, &state, idx, muted)
 }
 
+/// SSOT core helper enabling or disabling auto-open chat on incoming messages for an account
+pub fn apply_account_auto_open_chat(
+    app: &AppHandle,
+    state: &ChatState,
+    account_index: u32,
+    enabled: bool,
+) -> Result<bool, String> {
+    let idx = ChatState::validate_account_index(Some(account_index))?;
+    state.set_account_auto_open_chat(idx, enabled);
+    state.update_user_config(app, |c| {
+        if enabled {
+            if !c.auto_open_chat_accounts.contains(&idx) {
+                c.auto_open_chat_accounts.push(idx);
+                c.auto_open_chat_accounts.sort();
+            }
+        } else {
+            c.auto_open_chat_accounts.retain(|&x| x != idx);
+        }
+    });
+    if !enabled {
+        state.set_chat_auto_opened_sticky(idx, false);
+    }
+    crate::presentation::bubble::dock::sync_action_dock_for_account(app, idx);
+    Ok(enabled)
+}
+
+/// Command setting per-account auto-open chat on incoming messages preference
+#[tauri::command]
+pub fn set_account_auto_open_chat(
+    app: AppHandle,
+    state: State<'_, Arc<ChatState>>,
+    account_index: Option<u32>,
+    enabled: bool,
+) -> Result<bool, String> {
+    let idx = ChatState::validate_account_index(account_index)?;
+    apply_account_auto_open_chat(&app, &state, idx, enabled)
+}
+
 /// Persists a user-dragged custom chat window size without re-docking the live window
 pub fn record_resized_chat_window_size(
     app: &AppHandle,
@@ -352,6 +390,7 @@ pub fn apply_chat_pinned(
     let idx = ChatState::validate_account_index(Some(account_index))?;
     let next_state = pinned.unwrap_or_else(|| !state.is_chat_pinned(idx));
     state.set_chat_pinned(idx, next_state);
+    state.set_chat_auto_opened_sticky(idx, false);
     println!("\x1b[34m[BE - Pin] apply_chat_pinned: account_index={}, pinned={}\x1b[0m", idx, next_state);
     let label = crate::platforms::messenger::windows::get_messenger_window_label(idx);
     if let Some(win) = app.get_webview_window(&label) {

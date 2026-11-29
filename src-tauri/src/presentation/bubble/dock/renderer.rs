@@ -291,8 +291,8 @@ mod tests {
             frames[0].scale = DOCK_HOVER_SCALE;
             frames[0].hover_t = 1.0;
             frames[0].specular_boost = 0.55;
-            frames[4].scale = DOCK_HOVER_SCALE;
-            frames[4].hover_t = 1.0;
+            frames[5].scale = DOCK_HOVER_SCALE;
+            frames[5].hover_t = 1.0;
             let opts = DockRenderOptions {
                 layout: layout.clone(),
                 state: DockActionStateSnapshot {
@@ -301,6 +301,7 @@ mod tests {
                     is_resizable: true,
                     is_free_position: false,
                     is_muted: true,
+                    is_auto_open_on_message: true,
                     is_vietnamese: true,
                     bubble_size_px: bubble_px,
                     scale_factor: scale,

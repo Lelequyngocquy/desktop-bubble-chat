@@ -47,6 +47,8 @@ pub struct AppUserConfig {
     pub is_global_shortcut_enabled: bool,
     #[serde(default, alias = "chat_window_settings")]
     pub chat_window_settings: Vec<ChatWindowSizeConfigEntry>,
+    #[serde(default, alias = "auto_open_chat_accounts")]
+    pub auto_open_chat_accounts: Vec<u32>,
 }
 
 fn default_authenticated_accounts() -> Vec<u32> {
@@ -91,6 +93,7 @@ impl Default for AppUserConfig {
             update_mode: Some("auto".to_string()),
             is_global_shortcut_enabled: true,
             chat_window_settings: Vec::new(),
+            auto_open_chat_accounts: Vec::new(),
         }
     }
 }
@@ -239,6 +242,7 @@ mod tests {
                 custom_width: Some(520),
                 custom_height: Some(680),
             }],
+            auto_open_chat_accounts: vec![1, 3],
         };
         let serialized = serde_json::to_string(&config).unwrap();
         let deserialized: AppUserConfig = serde_json::from_str(&serialized).unwrap();
@@ -260,6 +264,7 @@ mod tests {
         assert_eq!(deserialized.is_auto_update_enabled(), false);
         assert_eq!(deserialized.resolved_custom_chat_size(1), Some((520, 680)));
         assert_eq!(deserialized.resolved_custom_chat_size(2), None);
+        assert_eq!(deserialized.auto_open_chat_accounts, vec![1, 3]);
         let sm_config = AppUserConfig {
             bubble_size: "sm".to_string(),
             ..AppUserConfig::default()
@@ -278,6 +283,7 @@ mod tests {
         assert_eq!(legacy_config.bubble_position_mode, "auto_tuck");
         assert_eq!(legacy_config.authenticated_accounts, vec![1]);
         assert_eq!(legacy_config.is_auto_update_enabled(), true);
+        assert!(legacy_config.auto_open_chat_accounts.is_empty());
         assert!(legacy_config.chat_window_settings.is_empty());
     }
 

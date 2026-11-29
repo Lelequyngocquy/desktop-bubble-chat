@@ -63,6 +63,7 @@ fn draw_action_glyph(
         DockActionId::AllowResize => draw_resize_icon(pixmap, cx, cy, s, stroke_w, is_active, paint, xf),
         DockActionId::PositionMode => draw_position_mode_icon(pixmap, cx, cy, s, stroke_w, is_active, paint, xf),
         DockActionId::Mute => draw_mute_icon(pixmap, cx, cy, s, stroke_w, is_active, paint, xf),
+        DockActionId::AutoOpenOnMessage => draw_auto_open_icon(pixmap, cx, cy, s, stroke_w, is_active, paint, xf),
         DockActionId::HideBubble => draw_hide_bubble_icon(pixmap, cx, cy, s, stroke_w, paint, xf),
     }
 }
@@ -192,6 +193,44 @@ fn draw_mute_icon(pixmap: &mut Pixmap, cx: f32, cy: f32, s: f32, stroke_w: f32, 
     if let Some(detail_path) = detail_pb.finish() {
         let stroke = make_stroke(stroke_w);
         pixmap.stroke_path(&detail_path, paint, &stroke, xf, None);
+    }
+}
+
+/// Draws chat bubble with top-right pop-out arrow indicating auto-open on incoming message
+#[allow(clippy::too_many_arguments)]
+fn draw_auto_open_icon(pixmap: &mut Pixmap, cx: f32, cy: f32, s: f32, stroke_w: f32, is_active: bool, paint: &Paint<'_>, xf: Transform) {
+    let tx = |vx: f32| cx + (vx - 12.0) * s;
+    let ty = |vy: f32| cy + (vy - 12.0) * s;
+    let mut box_pb = PathBuilder::new();
+    box_pb.move_to(tx(11.6), ty(5.8));
+    box_pb.line_to(tx(6.6), ty(5.8));
+    box_pb.quad_to(tx(4.8), ty(5.8), tx(4.8), ty(7.6));
+    box_pb.line_to(tx(4.8), ty(15.6));
+    box_pb.line_to(tx(4.5), ty(19.2));
+    box_pb.line_to(tx(8.2), ty(17.4));
+    box_pb.line_to(tx(16.6), ty(17.4));
+    box_pb.quad_to(tx(18.4), ty(17.4), tx(18.4), ty(15.6));
+    box_pb.line_to(tx(18.4), ty(12.2));
+    if let Some(box_path) = box_pb.finish() {
+        let stroke = make_stroke(stroke_w * 0.96);
+        pixmap.stroke_path(&box_path, paint, &stroke, xf, None);
+    }
+    let mut arrow_pb = PathBuilder::new();
+    arrow_pb.move_to(tx(12.4), ty(11.6));
+    arrow_pb.line_to(tx(19.2), ty(4.8));
+    arrow_pb.move_to(tx(14.8), ty(4.8));
+    arrow_pb.line_to(tx(19.2), ty(4.8));
+    arrow_pb.line_to(tx(19.2), ty(9.2));
+    if let Some(arrow_path) = arrow_pb.finish() {
+        let stroke = make_stroke(if is_active { stroke_w * 1.1 } else { stroke_w });
+        pixmap.stroke_path(&arrow_path, paint, &stroke, xf, None);
+    }
+    if is_active {
+        let mut dot_pb = PathBuilder::new();
+        dot_pb.push_circle(tx(8.8), ty(11.6), 1.65 * s);
+        if let Some(dot_path) = dot_pb.finish() {
+            pixmap.fill_path(&dot_path, paint, FillRule::Winding, xf, None);
+        }
     }
 }
 
