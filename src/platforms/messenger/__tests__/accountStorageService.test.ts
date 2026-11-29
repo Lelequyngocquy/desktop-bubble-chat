@@ -41,7 +41,7 @@ describe("accountStorageService", () => {
       JSON.stringify([
         { id: "bad-0", index: 0, isConnected: true },
         { id: "bad-9", index: 9, isConnected: true },
-        { id: "messenger-03", index: 3, isConnected: true, shouldRestoreBubble: true, soundEnabled: false },
+        { id: "messenger-03", index: 3, isConnected: true, shouldRestoreBubble: true, soundEnabled: false, lastSynced: "Not connected" },
         { id: "dup-03", index: 3, isConnected: false },
         { id: "messenger-01", index: 1, isConnected: true, shouldRestoreBubble: false, isAuthenticating: true },
       ]),
@@ -50,8 +50,10 @@ describe("accountStorageService", () => {
     expect(loaded.map((a) => a.index)).toEqual([1, 3]);
     expect(loaded[0].isAuthenticating).toBe(false);
     expect(loaded[0].lifecycleState).toBe("cold");
+    expect(loaded[0].lastSynced).toBe("");
     expect(loaded[1].lifecycleState).toBe("active");
     expect(loaded[1].soundEnabled).toBe(false);
+    expect(loaded[1].lastSynced).toBe("");
   });
 
   it("persists normalized fields and clears storage cleanly", () => {

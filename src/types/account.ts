@@ -56,7 +56,7 @@ export function createMessengerAccount(index: number): MessengerAccount {
     isBubbleVisible: false,
     lifecycleState: "cold",
     unreadCount: 0,
-    lastSynced: "Not connected",
+    lastSynced: "",
     soundEnabled: true,
     hideMessageContent: false,
   };

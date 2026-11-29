@@ -60,7 +60,7 @@ class MessengerAuthManager {
               isConnected: true,
               isAuthenticating: false,
               isBubbleVisible: true,
-              lastSynced: "Just synced",
+              lastSynced: "",
             });
             useMessengerStore.getState().setAccountBubbleVisibility(account.index, true);
             messengerService.toggleBubble(true, account.index).catch(() => {});

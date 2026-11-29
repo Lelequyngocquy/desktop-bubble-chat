@@ -45,6 +45,7 @@ function sanitizeStoredAccount(raw: unknown): MessengerAccount | null {
     shouldRestoreBubble: shouldRestore,
     lifecycleState: shouldRestore ? "active" : "cold",
     unreadCount: 0,
+    lastSynced: "",
     soundEnabled: typeof candidate.soundEnabled === "boolean" ? candidate.soundEnabled : true,
     hideMessageContent: typeof candidate.hideMessageContent === "boolean" ? candidate.hideMessageContent : false,
   };

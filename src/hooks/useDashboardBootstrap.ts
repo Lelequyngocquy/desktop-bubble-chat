@@ -77,6 +77,7 @@ export function useDashboardBootstrap() {
                   useMessengerStore.getState().updateAccount(acc.id, {
                     isConnected: res.connected,
                     isAuthenticating: false,
+                    lastSynced: "",
                     ...(res.connected ? {} : { isBubbleVisible: false }),
                   });
                 }
