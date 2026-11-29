@@ -66,7 +66,6 @@ pub enum DockTooltipSide {
 pub enum DockButtonTone {
     Neutral,
     ActiveAccent,
-    MutedWarning,
     DestructiveHover,
 }
 
@@ -107,7 +106,7 @@ impl DockActionStateSnapshot {
             DockActionId::Pin => self.is_pinned,
             DockActionId::AllowResize => self.is_resizable,
             DockActionId::PositionMode => self.is_free_position,
-            DockActionId::Mute => self.is_muted,
+            DockActionId::Mute => !self.is_muted,
             DockActionId::AutoOpenOnMessage => self.is_auto_open_on_message,
             DockActionId::HideBubble => false,
         }
@@ -119,7 +118,7 @@ impl DockActionStateSnapshot {
             DockActionId::Pin if self.is_pinned => DockButtonTone::ActiveAccent,
             DockActionId::AllowResize if self.is_resizable => DockButtonTone::ActiveAccent,
             DockActionId::PositionMode if self.is_free_position => DockButtonTone::ActiveAccent,
-            DockActionId::Mute if self.is_muted => DockButtonTone::MutedWarning,
+            DockActionId::Mute if !self.is_muted => DockButtonTone::ActiveAccent,
             DockActionId::AutoOpenOnMessage if self.is_auto_open_on_message => DockButtonTone::ActiveAccent,
             DockActionId::HideBubble if is_hovered => DockButtonTone::DestructiveHover,
             _ => DockButtonTone::Neutral,
@@ -204,13 +203,16 @@ mod tests {
         };
         assert_eq!(snap.button_tone(DockActionId::Pin, false), DockButtonTone::ActiveAccent);
         assert_eq!(snap.button_tone(DockActionId::AllowResize, false), DockButtonTone::Neutral);
-        assert_eq!(snap.button_tone(DockActionId::Mute, false), DockButtonTone::MutedWarning);
+        assert_eq!(snap.button_tone(DockActionId::Mute, false), DockButtonTone::Neutral);
+        assert!(!snap.is_action_active(DockActionId::Mute));
         assert_eq!(snap.button_tone(DockActionId::AutoOpenOnMessage, false), DockButtonTone::ActiveAccent);
         assert_eq!(snap.button_tone(DockActionId::HideBubble, true), DockButtonTone::DestructiveHover);
         assert_eq!(snap.tooltip_label(DockActionId::Pin), "Bỏ ghim khung chat");
         assert_eq!(snap.tooltip_label(DockActionId::AutoOpenOnMessage), "Tắt tự mở khi có tin mới");
         assert_eq!(snap.tooltip_label(DockActionId::HideBubble), "Ẩn bong bóng");
         let en = DockActionStateSnapshot { is_vietnamese: false, ..Default::default() };
+        assert_eq!(en.button_tone(DockActionId::Mute, false), DockButtonTone::ActiveAccent);
+        assert!(en.is_action_active(DockActionId::Mute));
         assert_eq!(en.tooltip_label(DockActionId::Pin), "Pin chat");
         assert_eq!(en.tooltip_label(DockActionId::AllowResize), "Allow resize");
         assert_eq!(en.tooltip_label(DockActionId::AutoOpenOnMessage), "Auto-open on new message");

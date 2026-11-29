@@ -162,9 +162,9 @@ fn draw_position_mode_icon(pixmap: &mut Pixmap, cx: f32, cy: f32, s: f32, stroke
     }
 }
 
-/// Draws speaker with sound waves (Unmuted) or speaker with cross (Muted)
+/// Draws speaker with sound waves when audio is enabled (active) or speaker with cross when muted
 #[allow(clippy::too_many_arguments)]
-fn draw_mute_icon(pixmap: &mut Pixmap, cx: f32, cy: f32, s: f32, stroke_w: f32, is_muted: bool, paint: &Paint<'_>, xf: Transform) {
+fn draw_mute_icon(pixmap: &mut Pixmap, cx: f32, cy: f32, s: f32, stroke_w: f32, is_sound_enabled: bool, paint: &Paint<'_>, xf: Transform) {
     let tx = |vx: f32| cx + (vx - 12.0) * s;
     let ty = |vy: f32| cy + (vy - 12.0) * s;
     let mut cone_pb = PathBuilder::new();
@@ -179,16 +179,16 @@ fn draw_mute_icon(pixmap: &mut Pixmap, cx: f32, cy: f32, s: f32, stroke_w: f32, 
         pixmap.fill_path(&cone_path, paint, FillRule::Winding, xf, None);
     }
     let mut detail_pb = PathBuilder::new();
-    if is_muted {
-        detail_pb.move_to(tx(15.2), ty(9.2));
-        detail_pb.line_to(tx(20.0), ty(14.8));
-        detail_pb.move_to(tx(20.0), ty(9.2));
-        detail_pb.line_to(tx(15.2), ty(14.8));
-    } else {
+    if is_sound_enabled {
         detail_pb.move_to(tx(15.0), ty(9.2));
         detail_pb.quad_to(tx(16.8), ty(12.0), tx(15.0), ty(14.8));
         detail_pb.move_to(tx(17.5), ty(7.0));
         detail_pb.quad_to(tx(20.5), ty(12.0), tx(17.5), ty(17.0));
+    } else {
+        detail_pb.move_to(tx(15.2), ty(9.2));
+        detail_pb.line_to(tx(20.0), ty(14.8));
+        detail_pb.move_to(tx(20.0), ty(9.2));
+        detail_pb.line_to(tx(15.2), ty(14.8));
     }
     if let Some(detail_path) = detail_pb.finish() {
         let stroke = make_stroke(stroke_w);

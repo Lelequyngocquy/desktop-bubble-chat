@@ -38,10 +38,6 @@ fn glass_body_colors(tone: DockButtonTone, hover_t: f32) -> (Rgba, Rgba) {
             (lerp_u8(56, 86, hover_t), lerp_u8(152, 174, hover_t), 255, lerp_u8(226, 240, hover_t)),
             (lerp_u8(10, 24, hover_t), lerp_u8(114, 134, hover_t), lerp_u8(235, 250, hover_t), lerp_u8(238, 248, hover_t)),
         ),
-        DockButtonTone::MutedWarning => (
-            (lerp_u8(245, 252, hover_t), lerp_u8(140, 158, hover_t), lerp_u8(24, 46, hover_t), lerp_u8(226, 240, hover_t)),
-            (lerp_u8(217, 232, hover_t), lerp_u8(78, 94, hover_t), lerp_u8(36, 52, hover_t), lerp_u8(238, 248, hover_t)),
-        ),
         DockButtonTone::DestructiveHover => (
             (248, 113, 113, 224),
             (220, 38, 38, 238),
@@ -351,5 +347,21 @@ mod tests {
         let pby = (pin_slot.local_cy + pin_slot.radius * 0.42).round() as usize;
         let pin_alpha = bgra[(pby * w + pbx) * 4 + 3];
         assert!(pin_alpha > 200, "expected vivid active glass, got alpha={}", pin_alpha);
+        // Muted sound droplet renders translucent neutral gray glass when sound is off
+        let mute_slot = layout.slots[DockActionId::Mute.index()];
+        let mbx = (mute_slot.local_cx - mute_slot.radius * 0.62).round() as usize;
+        let mby = (mute_slot.local_cy + mute_slot.radius * 0.42).round() as usize;
+        let muted_alpha = bgra[(mby * w + mbx) * 4 + 3];
+        assert!((55..=115).contains(&muted_alpha), "expected translucent gray glass when muted, got alpha={}", muted_alpha);
+        // Default unmuted sound droplet glows vivid active blue glass
+        let (unmuted_bgra, _) = render_action_dock_with_tooltip(&DockRenderOptions {
+            layout: layout.clone(),
+            state: DockActionStateSnapshot { is_muted: false, ..Default::default() },
+            frames: [DropletFrameState { hover_t: 0.0, ..Default::default() }; DOCK_ACTION_COUNT],
+            hovered_action: None,
+            tooltip_text_width_px: None,
+        }).expect("render unmuted frame");
+        let unmuted_alpha = unmuted_bgra[(mby * w + mbx) * 4 + 3];
+        assert!(unmuted_alpha > 200, "expected vivid blue glass when sound is on, got alpha={}", unmuted_alpha);
     }
 }
