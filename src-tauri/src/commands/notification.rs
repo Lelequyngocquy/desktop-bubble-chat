@@ -83,6 +83,7 @@ fn trigger_alert_effects(app: &AppHandle, state: &ChatState, idx: u32, title: &s
                         &state_clone,
                         idx,
                     )
+                    .await
                     .unwrap_or(false);
                     if !opened {
                         let _ = app_clone.notification().builder().title(&title_owned).body(&body_owned).show();

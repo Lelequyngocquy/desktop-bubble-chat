@@ -191,8 +191,16 @@ impl ChatService {
             && !is_dialog_active
     }
 
-    /// Opens Messenger chat without stealing focus and arms sticky mode until user enters or focuses
-    pub fn open_chat_on_new_message(
+    /// Checks whether a Messenger URL path points to a selected conversation thread
+    pub fn is_messenger_thread_path(path: &str) -> bool {
+        let rest = path
+            .strip_prefix("/e2ee/t/")
+            .or_else(|| path.strip_prefix("/t/"));
+        rest.is_some_and(|r| !r.trim_matches('/').is_empty())
+    }
+
+    /// Opens Messenger chat without stealing focus, resetting to /t/ first to prevent auto-seen
+    pub async fn open_chat_on_new_message(
         app: &AppHandle,
         state: &Arc<ChatState>,
         account_index: u32,
@@ -223,14 +231,36 @@ impl ChatService {
         if chat_window.is_visible().unwrap_or(false) {
             return Ok(true);
         }
+        let mut was_in_thread = false;
         if let Ok(curr_url) = chat_window.url() {
             let u = curr_url.to_string();
             if (u.contains("facebook.com") || (!u.is_empty() && u != "about:blank" && !u.contains("messenger.com")))
-                && let Ok(target) = tauri::Url::parse("https://www.messenger.com/") {
+                && let Ok(target) = tauri::Url::parse("https://www.messenger.com/t/") {
                     let _ = chat_window.navigate(target);
+                } else {
+                    was_in_thread = Self::is_messenger_thread_path(curr_url.path());
                 }
         }
-        state.next_chat_anim_token(idx);
+        let open_token = state.next_chat_anim_token(idx);
+        state.set_chat_pinned(idx, false);
+        state.set_chat_auto_opened_sticky(idx, true);
+        let _ = chat_window.eval("window.__IS_AUTH_MODE__ = false; window.__isWindowFocused = false; window.__IS_PINNED__ = false; if (typeof window.__forceReturnToChatList === 'function') { window.__forceReturnToChatList(); } else { if (typeof window.__cancelAutoUnselectCountdown === 'function') { window.__cancelAutoUnselectCountdown(); } if (/^\\/(?:e2ee\\/)?t\\/[a-zA-Z0-9._-]+/.test(window.location.pathname || '')) { history.replaceState(null, '', '/t/'); window.dispatchEvent(new PopStateEvent('popstate', { state: null })); } }");
+        if was_in_thread {
+            tokio::time::sleep(std::time::Duration::from_millis(120)).await;
+            if state.is_explicit_exit.load(std::sync::atomic::Ordering::SeqCst)
+                || !state.is_chat_anim_token_valid(idx, open_token)
+                || chat_window.is_visible().unwrap_or(false) {
+                    return Ok(true);
+                }
+            let other_opened_during_wait = (1..=MAX_ACCOUNTS).any(|other_idx| {
+                other_idx != idx
+                    && get_messenger_webview(app, other_idx).is_some_and(|w| w.is_visible().unwrap_or(false))
+            });
+            if other_opened_during_wait || !state.is_account_auto_open_chat_enabled(idx) || state.is_account_suspended(idx) {
+                state.set_chat_auto_opened_sticky(idx, false);
+                return Ok(false);
+            }
+        }
         state.set_window_auth_mode(chat_window.label(), false);
         let _ = chat_window.set_decorations(false);
         let _ = chat_window.set_resizable(state.get_chat_window_custom_size(idx).is_some());
@@ -269,7 +299,7 @@ impl ChatService {
         {
             chat_window.show().map_err(|e| e.to_string())?;
         }
-        let _ = chat_window.eval("window.__IS_AUTH_MODE__ = false; window.__isWindowFocused = false; window.__IS_PINNED__ = false; window.dispatchEvent(new Event('resize')); if (typeof window.__cancelAutoUnselectCountdown === 'function') { window.__cancelAutoUnselectCountdown(); } if (typeof window.__ensureChatListVisible === 'function') { window.__ensureChatListVisible(); }");
+        let _ = chat_window.eval("window.__IS_AUTH_MODE__ = false; window.__isWindowFocused = false; window.__IS_PINNED__ = false; window.dispatchEvent(new Event('resize')); if (typeof window.__forceReturnToChatList === 'function') { window.__forceReturnToChatList(); }");
         crate::operating_systems::current::bubble::set_native_bubble_chat_open(idx, true);
         crate::presentation::bubble::dock::open_action_dock_for_account(app, idx, anchor_x, anchor_y, bubble_size_px);
         let _ = app.emit("chat-visibility-changed", serde_json::json!({
@@ -277,7 +307,7 @@ impl ChatService {
             "visible": true,
             "windowLabel": chat_window.label()
         }));
-        println!("[BE - Chat] Auto-opened Messenger {:02} chat (no-activate sticky) on incoming message", idx);
+        println!("[BE - Chat] Auto-opened Messenger {:02} chat (no-activate sticky at /t/) on incoming message", idx);
         Ok(true)
     }
 
@@ -392,5 +422,16 @@ mod tests {
         assert!(!ChatService::should_auto_open_chat_on_message(true, true, false, false, true, true, false, false));
         assert!(!ChatService::should_auto_open_chat_on_message(true, true, false, false, true, false, true, false));
         assert!(!ChatService::should_auto_open_chat_on_message(true, true, false, false, true, false, false, true));
+    }
+
+    #[test]
+    fn test_is_messenger_thread_path_detection() {
+        assert!(!ChatService::is_messenger_thread_path("/"));
+        assert!(!ChatService::is_messenger_thread_path("/t"));
+        assert!(!ChatService::is_messenger_thread_path("/t/"));
+        assert!(!ChatService::is_messenger_thread_path("/e2ee/t/"));
+        assert!(ChatService::is_messenger_thread_path("/t/123456789"));
+        assert!(ChatService::is_messenger_thread_path("/t/123456789/"));
+        assert!(ChatService::is_messenger_thread_path("/e2ee/t/987654321"));
     }
 }

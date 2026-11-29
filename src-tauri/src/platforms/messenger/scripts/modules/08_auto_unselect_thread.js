@@ -80,6 +80,26 @@ function navigateToMessengerHome() {
 }
 
 /**
+ * Immediately returns Messenger SPA to /t/ chat list before auto-opening so no thread stays selected
+ */
+function forceReturnToChatList() {
+  try {
+    cancelAutoUnselectCountdown();
+    if (typeof isAuthMode === "function" && isAuthMode()) return;
+    if (isInChatThread()) {
+      logDebug("AUTO-UNSELECT", "Forcing immediate return to /t/ before auto-open to prevent auto-seen", null, "info");
+      history.replaceState(null, "", "/t/");
+      window.dispatchEvent(new PopStateEvent("popstate", { state: null }));
+      activateChatList();
+    } else {
+      ensureChatListVisible();
+    }
+  } catch (e) {
+    logDebug("AUTO-UNSELECT", `Error in forceReturnToChatList: ${e}`, null, "warn");
+  }
+}
+
+/**
  * Cancels any active auto-unselect timer when chat window is active
  */
 function cancelAutoUnselectCountdown() {
@@ -122,5 +142,6 @@ if (typeof window !== "undefined") {
   window.__startAutoUnselectCountdown = startAutoUnselectCountdown;
   window.__triggerAutoUnselectIfPending = function() { startAutoUnselectCountdown(5000); };
   window.__navigateToMessengerHome = navigateToMessengerHome;
+  window.__forceReturnToChatList = forceReturnToChatList;
   window.__ensureChatListVisible = ensureChatListVisible;
 }
